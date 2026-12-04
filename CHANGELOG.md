@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0 (2026-12-04)
+
+### Prompt cache points
+
+- New `CACHE_BREAK` marker (`llm_backends.cache`). A caller that sends many
+  prompts sharing a long beginning puts it where the stable part ends and
+  between the pieces that grow from call to call.
+- Anthropic (direct, and `openrouter:anthropic/...`): a marked prompt is sent
+  as one text block per piece, with a cache point on the first marker and on
+  the last. The blocks between let Anthropic's lookback find the previous
+  call's cache entry when the prompt has grown by a piece.
+- Every other backend (OpenAI, Gemini, hosted, Venice, other OpenRouter
+  models, the three CLI agents) removes the markers, so the provider's own
+  prefix caching applies and no marker ever reaches a model.
+- A prompt without the marker is sent exactly as before on every backend.
+- Measured in StoryDaemon on 2026-11-08 (Opus 5.5 via OpenRouter, one call
+  per paragraph): 87% of input read from cache, per-paragraph writing at
+  about twice the cost of one call instead of about eight times.
+
 ## 0.2.0 (2026-07-28)
 
 ### Headline behavior change: no system prompt unless one is asked for

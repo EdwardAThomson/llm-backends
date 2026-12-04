@@ -67,7 +67,7 @@ with `is_available()` per interface or `check_cli_availability()`.
 ```bash
 # Core (stdlib-only; the CLI backends and the whole import surface work
 # with zero third-party packages installed):
-pip install git+https://github.com/EdwardAThomson/llm-backends@v0.2.0
+pip install git+https://github.com/EdwardAThomson/llm-backends@v0.3.0
 
 # With provider SDKs as needed:
 pip install "llm-backends[openai]"     # OpenAI / hosted-llm / OpenRouter / Venice
@@ -111,6 +111,21 @@ to `send_prompt(...)` / `MultiProviderInterface(...)` /
 restores the pre-0.2.0 fiction-writing persona in one line. On the CLI-agent
 backends (which have no system-prompt concept) passing `role_description` to
 `initialize_llm` raises `RuntimeError`.
+
+Prompts that share a long beginning can mark cache points (since 0.3.0).
+Put `CACHE_BREAK` where the stable part ends and between pieces that grow from
+call to call:
+
+```python
+from llm_backends import CACHE_BREAK
+prompt = brief + CACHE_BREAK + CACHE_BREAK.join(paragraphs_so_far) + CACHE_BREAK + this_call
+```
+
+On Anthropic (direct, or `openrouter:anthropic/...`) the prompt is sent as one
+text block per piece, with a cache point on the first marker and the last, so
+each call reads what the previous call cached. Every other backend removes the
+markers and relies on the provider's own prefix caching. A prompt without the
+marker is sent exactly as before.
 
 Environment variables are read lazily and this package never loads
 `.env` itself: apps own their own dotenv loading.

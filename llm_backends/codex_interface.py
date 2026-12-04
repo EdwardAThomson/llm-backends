@@ -16,6 +16,7 @@ import tempfile
 from typing import List, Optional
 
 from ._env import subprocess_env_without
+from .cache import strip_cache_breaks
 from .agent_cwd import neutral_cwd
 
 # Safety posture for `codex exec`. llm-backends only needs codex to *generate text*,
@@ -147,6 +148,8 @@ class CodexInterface:
             RuntimeError: If Codex CLI returns an error
             subprocess.TimeoutExpired: If generation times out
         """
+        # Cache markers mean nothing to a CLI agent; never let one leak into it.
+        prompt = strip_cache_breaks(prompt)
         eff_timeout = timeout or self.default_timeout
         msg_file = None
         try:

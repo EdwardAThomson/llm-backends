@@ -42,6 +42,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 import os
 
 from ._env import anthropic_api_key
+from .cache import CACHE_BREAK, anthropic_content, strip_cache_breaks  # noqa: F401
 
 
 try:  # OpenAI is a declared dependency
@@ -374,7 +375,7 @@ FICTION_ROLE = (
 )
 
 
-def _messages(role_description, prompt):
+def _messages(role_description, prompt, anthropic_blocks=False):
     """OpenAI-shaped message list, omitting the system turn when there is none.
 
     A system prompt is now opt-in. Sending a persona nobody asked for is worse
@@ -386,7 +387,11 @@ def _messages(role_description, prompt):
     msgs = []
     if role_description is not None:
         msgs.append({"role": "system", "content": role_description})
-    msgs.append({"role": "user", "content": prompt})
+    # Cache markers (llm_backends.cache) are removed: OpenAI-shaped hosts cache
+    # a repeated prefix by themselves. OpenRouter's Anthropic models are the
+    # exception, handled by the caller passing anthropic_blocks=True.
+    content = anthropic_content(prompt) if anthropic_blocks else strip_cache_breaks(prompt)
+    msgs.append({"role": "user", "content": content})
     return msgs
 
 
@@ -454,7 +459,10 @@ def send_prompt_openrouter_meta(
         client.chat.completions.create,
         {"timeout": timeout} if timeout is not None else None,
         model=model,
-        messages=_messages(role_description, prompt),
+        # An Anthropic model behind OpenRouter takes Anthropic cache points in
+        # the content parts; every other upstream gets the markers removed.
+        messages=_messages(role_description, prompt,
+                           anthropic_blocks=model.startswith("anthropic/")),
         max_tokens=max_tokens,
         temperature=temperature,
         # Note: unlike hosted-llm, no provider-specific extra_body is set here.
@@ -571,7 +579,7 @@ def send_prompt_gemini_meta(
     response = _call_with_timeout(
         model.generate_content,
         {"request_options": {"timeout": timeout}} if timeout is not None else None,
-        prompt,
+        strip_cache_breaks(prompt),
         generation_config=genai.types.GenerationConfig(  # type: ignore[attr-defined]
             max_output_tokens=max_output_tokens,
             temperature=temperature,
@@ -607,7 +615,7 @@ def send_prompt_claude_meta(
     create_kwargs = dict(
         model=model,
         max_tokens=max_tokens,
-        messages=[{"role": "user", "content": prompt}],
+        messages=[{"role": "user", "content": anthropic_content(prompt)}],
     )
     # Anthropic rejects system=None; the param must be absent, not null.
     if role_description is not None:
