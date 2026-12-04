@@ -23,6 +23,7 @@ Both `send_prompt` families keep their submodule homes to avoid ambiguity:
 """
 
 from .agent_cwd import neutral_cwd
+from .cache import CACHE_BREAK, strip_cache_breaks
 from .claude_cli_interface import ClaudeCliInterface
 from .codex_interface import CodexInterface
 from .gemini_cli_interface import GeminiCliInterface
@@ -40,7 +41,7 @@ from .multi_provider_llm import (
     resolve_model,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 # Canonical default API model. Consuming apps should read this instead of
 # hardcoding their own fallback literals (e.g. StoryDaemon's cli/main.py /
@@ -49,6 +50,7 @@ __version__ = "0.2.0"
 DEFAULT_API_MODEL = "gpt-5.5"
 
 __all__ = [
+    "CACHE_BREAK",
     "FICTION_ROLE",
     "ClaudeCliInterface",
     "CodexInterface",
@@ -63,5 +65,6 @@ __all__ = [
     "is_initialized",
     "neutral_cwd",
     "resolve_model",
+    "strip_cache_breaks",
     "__version__",
 ]

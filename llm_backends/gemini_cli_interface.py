@@ -15,6 +15,7 @@ import subprocess
 from typing import Optional
 
 from ._env import subprocess_env_without
+from .cache import strip_cache_breaks
 from .agent_cwd import neutral_cwd
 
 
@@ -89,6 +90,8 @@ class GeminiCliInterface:
             RuntimeError: If Gemini CLI returns an error.
             subprocess.TimeoutExpired: If generation times out.
         """
+        # Cache markers mean nothing to a CLI agent; never let one leak into it.
+        prompt = strip_cache_breaks(prompt)
         eff_timeout = timeout or self.default_timeout
         # Strip Gemini API keys so the CLI authenticates via its login default,
         # not a metered key. GEMINI_API_KEY (and GOOGLE_API_KEY) from .env are

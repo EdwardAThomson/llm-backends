@@ -17,6 +17,7 @@ import subprocess
 from typing import Optional
 
 from ._env import subprocess_env_without
+from .cache import strip_cache_breaks
 from .agent_cwd import neutral_cwd
 
 
@@ -155,6 +156,8 @@ class ClaudeCliInterface:
         Raises:
             RuntimeError: If Claude Code CLI returns an error or invalid JSON.
         """
+        # Cache markers mean nothing to a CLI agent; never let one leak into it.
+        prompt = strip_cache_breaks(prompt)
         stdout = self._run_headless(prompt, timeout=timeout)
         return self._parse_json_result(stdout)
 
